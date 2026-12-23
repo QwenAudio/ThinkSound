@@ -13,6 +13,7 @@ from ThinkSound.data.datamodule import DataModule
 from ThinkSound.models import create_model_from_config
 from ThinkSound.models.utils import load_ckpt_state_dict, remove_weight_norm_from_model
 from ThinkSound.inference.sampling import sample, sample_discrete_euler
+from ThinkSound.inference.utils import audio_to_int16
 from pathlib import Path
 from tqdm import tqdm
 
@@ -50,8 +51,7 @@ def predict_step(diffusion, batch, diffusion_objective, device='cuda:0'):
         if diffusion.pretransform is not None:
             fakes = diffusion.pretransform.decode(fakes)
 
-    audios = fakes.to(torch.float32).div(torch.max(torch.abs(fakes))).clamp(-1, 1).mul(32767).to(torch.int16).cpu()
-    return audios
+    return audio_to_int16(fakes)
 
 
 def main():

@@ -1,6 +1,16 @@
 from ..data.utils import PadCrop
 
+import torch
 from torchaudio import transforms as T
+
+
+def audio_to_int16(audio):
+    """Normalize each (channels, samples) clip with one shared peak across channels."""
+    audio = audio.float()
+    peak = audio.abs().amax(dim=(-2, -1), keepdim=True)
+    audio = audio / peak.masked_fill(peak == 0, 1)
+    return audio.clamp(-1, 1).mul(32767).to(torch.int16).cpu()
+
 
 def set_audio_channels(audio, target_channels):
     if target_channels == 1:
