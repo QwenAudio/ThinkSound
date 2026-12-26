@@ -105,11 +105,11 @@ class VGGSound(Dataset):
         self.videos = []
         missing_videos = []
         # read the tsv for subset information
-        df_list = pd.read_csv(tsv_path, sep=',', dtype={'id': str}).to_dict('records')
-        
-        # 控制处理的行范围
-        if start_row is not None and end_row is not None:
-            df_list = df_list[start_row:end_row]
+        df_list = (
+            pd.read_csv(tsv_path, sep=',', dtype={'id': str})
+            .iloc[start_row:end_row]
+            .to_dict('records')
+        )
         
         for record in df_list:
             id = record['id']
