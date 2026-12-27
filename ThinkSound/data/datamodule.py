@@ -136,40 +136,25 @@ class DataModule(L.LightningDataModule):
         elif self.dataset_type == 'multimodal_dir':
             dataset_class = VideoDataset
 
-        def create_dataset(configs, random_crop):
-            return dataset_class(
+        def create_dataset(configs, random_crop, cls=dataset_class):
+            options = {"latent_length": self.latent_length} if cls is VideoDataset else {}
+            return cls(
                 configs,
                 sample_rate=self.sample_rate,
                 sample_size=self.sample_size,
                 random_crop=random_crop,
                 input_type=self.input_type,
-                fps=self.input_type,
+                fps=self.fps,
                 force_channels=self.force_channels,
-                latent_length=self.latent_length
+                **options,
             )
 
         if stage == 'fit':
             if self.dataset_type != 'multimodal_dir':
                 self.train_set = create_dataset(self.configs, random_crop=self.random_crop)
             else:
-                self.video_set = VideoDataset(
-                    self.video_configs,
-                    sample_rate=self.sample_rate,
-                    sample_size=self.sample_size,
-                    random_crop=self.random_crop,
-                    input_type=self.input_type,
-                    fps=self.input_type,
-                    force_channels=self.force_channels
-                )
-                self.audio_set = AudioDataset(
-                    self.audio_configs,
-                    sample_rate=self.sample_rate,
-                    sample_size=self.sample_size,
-                    random_crop=self.random_crop,
-                    input_type=self.input_type,
-                    fps=self.input_type,
-                    force_channels=self.force_channels
-                )
+                self.video_set = create_dataset(self.video_configs, self.random_crop)
+                self.audio_set = create_dataset(self.audio_configs, self.random_crop, AudioDataset)
                 self.train_set = MultiModalDataset([self.video_set]*self.repeat_num, [self.audio_set])
             self.val_set = create_dataset(self.val_configs, random_crop=False)
         elif stage == 'validate':
