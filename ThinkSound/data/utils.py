@@ -13,11 +13,11 @@ class PadCrop(nn.Module):
         self.randomize = randomize
 
     def __call__(self, signal):
-        n, s = signal.shape
+        s = signal.shape[-1]
         start = 0 if (not self.randomize) else torch.randint(0, max(0, s - self.n_samples) + 1, []).item()
         end = start + self.n_samples
-        output = signal.new_zeros([n, self.n_samples])
-        output[:, :min(s, self.n_samples)] = signal[:, start:end]
+        output = signal.new_zeros((*signal.shape[:-1], self.n_samples))
+        output[..., :min(s, self.n_samples)] = signal[..., start:end]
         return output
 
 class PadCrop_Normalized_T(nn.Module):
