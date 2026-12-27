@@ -269,10 +269,9 @@ class PadCrop_DualVideo_Normalized_T(nn.Module):
 
     def __call__(self, audio: torch.Tensor, video_360: torch.Tensor, video_fov: torch.Tensor) -> Tuple[torch.Tensor, float, float, int, int]:
         n_channels, n_samples = audio.shape
-        # print(video.shape)
-        n_frames, dim = video_360.shape
-        video_360 = torch.from_numpy(video_360)
-        video_fov = torch.from_numpy(video_fov)
+        video_360 = torch.as_tensor(video_360)
+        video_fov = torch.as_tensor(video_fov)
+        n_frames = min(len(video_360), len(video_fov))
         # If the audio is shorter than the desired length, pad it
         audio_upper_bound = max(0, n_samples - self.n_samples)
         video_upper_bound = int(max(0, n_frames - self.n_frames) * self.sample_rate / self.fps)
@@ -294,8 +293,9 @@ class PadCrop_DualVideo_Normalized_T(nn.Module):
         video_fov_chunk = video_fov.new_zeros([self.n_frames, video_fov.shape[1]])
         # Copy the audio into the chunk
         chunk[:, :min(n_samples, self.n_samples)] = audio[:, offset:offset + self.n_samples]
-        video_360_chunk[:min(n_frames, self.n_frames)] = video_360[frame_offset:frame_offset + self.n_frames,:]
-        video_fov_chunk[:min(n_frames, self.n_frames)] = video_fov[frame_offset:frame_offset + self.n_frames,:]
+        for source, target in ((video_360, video_360_chunk), (video_fov, video_fov_chunk)):
+            frames = source[frame_offset:frame_offset + self.n_frames]
+            target[:len(frames)] = frames
         # Calculate the start and end times of the chunk in seconds
         seconds_start = math.floor(offset / self.sample_rate)
         seconds_total = math.ceil(n_samples / self.sample_rate)
