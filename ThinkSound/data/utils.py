@@ -30,8 +30,10 @@ class PadCrop_Normalized_T(nn.Module):
         self.sample_rate = sample_rate
         self.randomize = randomize
 
-    def __call__(self, source: torch.Tensor, randomize=True) -> Tuple[torch.Tensor, float, float, int, int]:
+    def __call__(self, source: torch.Tensor, randomize=None) -> Tuple[torch.Tensor, float, float, int, int]:
 
+        if randomize is None:
+            randomize = self.randomize
         n_channels, n_samples = source.shape
         
         # If the audio is shorter than the desired length, pad it
@@ -144,8 +146,8 @@ class PadCrop_Video_Image_Normalized_T(nn.Module):
         n_channels, n_samples = audio.shape
         # import ipdb
         # ipdb.set_trace()
-        n_frames, channel, width, height= video.shape
-        video = torch.from_numpy(video)
+        n_frames, channel, width, height = video.shape
+        video = torch.as_tensor(video)
         # If the audio is shorter than the desired length, pad it
         audio_upper_bound = max(0, n_samples - self.n_samples)
         video_upper_bound = int(max(0, n_frames - self.n_frames) * self.sample_rate / self.fps)
@@ -202,7 +204,7 @@ class PadCrop_Video_Hiera_Normalized_T(nn.Module):
 
         n_channels, n_samples = audio.shape
         n_frames, heigh, width, channel = video.shape
-        video = torch.from_numpy(video)
+        video = torch.as_tensor(video)
         # If the audio is shorter than the desired length, pad it
         audio_upper_bound = max(0, n_samples - self.n_samples)
         video_upper_bound = int(max(0, n_frames - self.n_frames) * self.sample_rate / self.fps)

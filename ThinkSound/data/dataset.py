@@ -229,7 +229,7 @@ class SampleDataset(torch.utils.data.Dataset):
 
                 if "__reject__" in info and info["__reject__"]:
                     return self[random.randrange(len(self))]
-            if self.input_type == 'video':
+            if self.input_type in ('video', 'video_hiera', 'video_image'):
                 audio, video, t_start, t_end, seconds_start, seconds_total, padding_mask = self.pad_crop(audio, info['video'])
                 info['video'] = video
             elif self.input_type == 'dual_video':
