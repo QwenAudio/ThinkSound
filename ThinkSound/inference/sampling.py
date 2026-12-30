@@ -2,8 +2,6 @@ import torch
 import math
 from tqdm import trange, tqdm
 
-import k_diffusion as K
-
 # Define the noise schedule and sampling loop
 def get_alphas_sigmas(t):
     """Returns the scaling factors for the clean image (alpha) and for the
@@ -93,13 +91,20 @@ def get_bmask(i, steps, mask):
     bmask = torch.where(mask<=strength,1,0)
     return bmask
 
+def _append_dims(x, target_dims):
+    """Appends dimensions to the end of a tensor until it has target_dims dimensions."""
+    dims_to_append = target_dims - x.ndim
+    if dims_to_append < 0:
+        raise ValueError(f"input has {x.ndim} dims but target_dims is {target_dims}, which is less")
+    return x[(...,) + (None,) * dims_to_append]
+
 def make_cond_model_fn(model, cond_fn):
     def cond_model_fn(x, sigma, **kwargs):
         with torch.enable_grad():
             x = x.detach().requires_grad_()
             denoised = model(x, sigma, **kwargs)
             cond_grad = cond_fn(x, sigma, denoised=denoised, **kwargs).detach()
-            cond_denoised = denoised.detach() + cond_grad * K.utils.append_dims(sigma**2, x.ndim)
+            cond_denoised = denoised.detach() + cond_grad * _append_dims(sigma**2, x.ndim)
         return cond_denoised
     return cond_model_fn
 
@@ -122,6 +127,8 @@ def sample_k(
         cond_fn=None,
         **extra_args
     ):
+
+    import k_diffusion as K
 
     denoiser = K.external.VDenoiser(model_fn)
 
